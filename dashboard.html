@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Scraper — Batch</title>
+<link rel="icon" href="icons/icon48.png">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <img src="icons/icon48.png" alt="" width="28" height="28">
+    <div>
+      <h1>Google Review Scraper</h1>
+      <p class="sub">Batch dashboard</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span id="pill" class="pill idle">Idle</span>
+  </div>
+</header>
+
+<div id="banners"></div>
+
+<main class="layout">
+
+  <!-- ============ left: input + settings ============ -->
+  <aside class="side">
+
+    <section class="card">
+      <h2>Add businesses</h2>
+      <p class="hint">One per line. Maps place links, review links, <code>maps.app.goo.gl</code> share links,
+        <code>?cid=</code> links, <code>placeid</code> review links, or a business name with its area.</p>
+      <textarea id="input" spellcheck="false" rows="8"
+        placeholder="https://maps.app.goo.gl/AbCdEf123&#10;https://www.google.com/maps/place/Sunrise+Dental/@19.07,72.87,17z/...&#10;Kraft Pack Containers Bhiwandi"></textarea>
+      <div class="row">
+        <button id="addBtn" class="primary">Add to queue</button>
+        <span id="addMsg" class="muted small"></span>
+      </div>
+      <div id="addErrors" class="errors"></div>
+    </section>
+
+    <section class="card">
+      <h2>Files saved for each business</h2>
+      <p class="hint">Saved automatically the moment a business finishes, together in
+        <code>Downloads/Google Reviews/&lt;batch date time&gt;/</code>. The batch summary lands in the same folder at the end.</p>
+      <label class="check"><input type="checkbox" data-setting="saveXlsx"> <span><strong>Excel workbook</strong> (.xlsx) — Summary, Reviews and Photos sheets, formatted, with filters and clickable links</span></label>
+      <label class="check"><input type="checkbox" data-setting="saveCsv"> <span><strong>CSV file</strong> (.csv) — same name, same folder</span></label>
+      <div class="field-grid flush">
+        <label>CSV columns
+          <select data-setting="format">
+            <option value="classic">Same as before — 19 columns (v2.0 layout)</option>
+            <option value="extended">Everything — 27 columns (adds level, points, edited…)</option>
+            <option value="plugin">WordPress plugin only (6 columns)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Pace</h2>
+      <div class="seg" id="profileSeg" role="radiogroup" aria-label="Pacing profile"></div>
+      <p id="profileBlurb" class="hint"></p>
+      <p class="hint" id="paceEstimate"></p>
+      <details id="advanced">
+        <summary>Fine-tune timing</summary>
+        <div id="paceFields" class="fields"></div>
+        <p class="hint">Editing any value switches the profile to <strong>Custom</strong>.
+          Random values are drawn fresh every time from each range.</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Scraping &amp; output</h2>
+      <label class="check"><input type="checkbox" data-setting="sortNewest"> <span>Sort reviews by <strong>Newest</strong> first</span></label>
+      <label class="check"><input type="checkbox" data-setting="forceEnglish"> <span>Force English interface (<code>hl=en</code>) — keeps dates and labels readable</span></label>
+      <label class="check"><input type="checkbox" data-setting="includeStarOnly"> <span>Include star-only ratings (no written text)</span></label>
+      <label class="check"><input type="checkbox" data-setting="shuffle"> <span>Shuffle business order when starting</span></label>
+      <label class="check"><input type="checkbox" data-setting="autoRetry"> <span>Retry incomplete or failed businesses once at the end</span></label>
+      <label class="check"><input type="checkbox" data-setting="autoSave"> <span>Save each business’s file automatically when it finishes</span></label>
+      <label class="check"><input type="checkbox" data-setting="debug"> <span>Keep a page snapshot when a business fails (for fixing layout changes)</span></label>
+
+      <div class="field-grid">
+        <label>Max reviews per business
+          <input type="number" min="0" step="10" data-setting="maxReviews">
+          <span class="muted small">0 = all</span>
+        </label>
+        <label>Flag as incomplete below
+          <span class="inline"><input type="number" min="50" max="100" step="1" data-setting="coveragePct"> % of Google's count</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Reviewer details</h2>
+      <p class="hint">Every review already records the reviewer's line from the card — Local Guide or not, their review count and photo count —
+        plus likes, the owner's reply and photo links. Local Guide <strong>level</strong> and <strong>points</strong> appear only on the reviewer's own profile page,
+        so getting them means opening each profile, paced like everything else.</p>
+      <div class="field-grid flush">
+        <label>Open reviewer profiles for level &amp; points
+          <select data-setting="profiles">
+            <option value="local-guides">Local Guides only (they are the ones with levels)</option>
+            <option value="all">Every reviewer (adds their ratings count; much slower)</option>
+            <option value="off">Off — card details only</option>
+          </select>
+        </label>
+        <label>Most profiles per business
+          <span class="inline"><input type="number" min="0" step="5" data-setting="profileCap"> <span class="muted small">0 = no limit · newest reviewers first · each one is remembered for 30 days</span></span>
+        </label>
+      </div>
+      <p class="hint" id="profileEstimate"></p>
+    </section>
+
+  </aside>
+
+  <!-- ============ right: run + queue ============ -->
+  <section class="work">
+
+    <div class="card controls">
+      <div class="btns">
+        <button id="startBtn" class="primary">Start</button>
+        <button id="pauseBtn" class="ghost" disabled>Pause</button>
+        <button id="stopBtn" class="ghost danger" disabled>Stop</button>
+        <button id="skipWaitBtn" class="ghost" hidden>Skip wait</button>
+        <button id="showWorkerBtn" class="ghost" hidden>Show worker window</button>
+      </div>
+      <div class="stats">
+        <div><span class="k">Businesses</span><span class="v" id="statBiz">0 / 0</span></div>
+        <div><span class="k">Reviews captured</span><span class="v" id="statRev">0</span></div>
+        <div><span class="k">Elapsed</span><span class="v" id="statTime">—</span></div>
+      </div>
+      <div class="now" id="nowLine">Add businesses, choose a pace, press Start.</div>
+      <div class="bar"><div id="batchBar"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="table-head">
+        <h2>Queue</h2>
+        <div class="table-tools">
+          <button id="summaryBtn" class="ghost sm">Batch summary</button>
+          <button id="allCsvBtn" class="ghost sm">Save all files</button>
+          <button id="clearDoneBtn" class="ghost sm">Clear finished</button>
+          <button id="clearAllBtn" class="ghost sm danger">Clear all</button>
+        </div>
+      </div>
+      <div class="q-search">
+        <input id="qSearch" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Search businesses — name, area, category, link, notes…" aria-label="Search businesses">
+        <select id="qStatus" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="done">Done</option>
+          <option value="partial">Incomplete</option>
+          <option value="failed">Failed</option>
+          <option value="queued">Queued</option>
+          <option value="running">Running</option>
+          <option value="stopped">Stopped</option>
+          <option value="skipped">Skipped</option>
+        </select>
+        <span id="qCount" class="muted small"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="queue">
+          <thead>
+            <tr><th class="n">#</th><th>Business</th><th>Status</th><th class="num">Reviews</th><th>Coverage</th><th class="act"></th></tr>
+          </thead>
+          <tbody id="queueBody"></tbody>
+        </table>
+        <div id="emptyQueue" class="empty">The queue is empty.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-head">
+        <h2>Activity</h2>
+        <button id="clearLogBtn" class="ghost sm">Clear</button>
+      </div>
+      <ol id="log" class="log"></ol>
+    </div>
+
+  </section>
+</main>
+
+<footer class="foot">
+  Files are saved to <code>Downloads/Google Reviews/&lt;batch&gt;/</code>. Keep this tab open while a batch runs, and keep the worker window visible.
+  Nothing leaves your browser.
+</footer>
+<footer class="app-footer">
+  <div class="credit">Made with <span class="heart" aria-label="love">♥</span> by <a href="https://tools.gauraverse.com/" target="_blank" rel="noopener" title="tools.gauraverse.com — Quiet utilities for loud problems">Gaurav</a></div>
+  <div class="footer-stats">
+    <span class="stat-block" title="Reviews captured on this computer"><span class="bolt">⚡</span><span class="count" data-sig-count>0</span><span class="meta">Total reviews</span></span>
+    <span class="version-block" data-sig-ver>V2.2.0 • LOCAL &amp; PRIVATE</span>
+  </div>
+</footer>
+
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>

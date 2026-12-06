@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Google Review Scraper</title>
+<style>
+  :root { --accent: #EC612A; --ink: #14181d; --muted: #6b7280; --line: #e5e7eb; }
+  * { box-sizing: border-box; }
+  body {
+    width: 320px; margin: 0; padding: 16px 18px 18px;
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink); background: #fff;
+  }
+  h1 { margin: 0 0 14px; font-size: 15px; font-weight: 700; }
+  .by { margin: 0 0 14px; font-size: 11px; color: var(--muted); }
+  button {
+    width: 100%; padding: 10px 14px; font: inherit; font-weight: 600; color: #fff;
+    background: var(--accent); border: 0; border-radius: 7px; cursor: pointer; margin-top: 8px;
+  }
+  button:hover:not(:disabled) { background: #d4541f; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.ghost { color: var(--ink); background: #fff; border: 1px solid var(--line); font-weight: 500; }
+  button.ghost:hover:not(:disabled) { background: #f6f7f8; }
+  #here {
+    padding: 10px 12px; border-radius: 7px; background: #f6f7f8; font-size: 12px;
+    border-left: 3px solid var(--line);
+  }
+  #here.ok { border-left-color: #2e9e4f; }
+  #here strong { display: block; word-break: break-word; }
+  #here span { color: var(--muted); }
+  #msg { margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 18px; }
+  #counts:empty { display: none; }
+  #counts { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+
+/* ---------- footer (Gauraverse signature, Session Warmer style) ---------- */
+  body { padding-bottom: 0; }
+  .foot {
+    margin: 8px -18px 0;
+    border-top: 1px solid var(--line);
+    background: #faf9f7;
+  }
+  .foot-made {
+    padding: 13px 18px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .foot-made a { color: var(--accent); font-weight: 700; text-decoration: none; }
+  .foot-made a:hover { text-decoration: underline; }
+  .heart { display: inline-block; color: #e2334b; animation: beat 1.2s ease-in-out infinite; }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.28); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } }
+  .foot-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 16px 12px;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .foot-count { display: inline-flex; align-items: center; gap: 6px; }
+  .foot-bar > span { white-space: nowrap; }
+  .foot-count b { color: var(--ink); font-size: 11px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .bolt { color: var(--accent); font-size: 12px; display: inline-block; animation: flicker 2.8s infinite; }
+  @keyframes flicker { 0%, 18%, 22%, 62%, 64%, 100% { opacity: 1; } 20%, 63% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .heart, .bolt { animation: none; } }
+</style>
+</head>
+<body>
+  <h1>Google Review Scraper</h1>
+
+  <div id="here"><span>Checking this tab…</span></div>
+
+  <button id="scrapeNow" disabled>Scrape this listing now</button>
+  <button id="addOnly" class="ghost" disabled>Add to batch queue</button>
+  <button id="openDash" class="ghost">Open batch dashboard</button>
+
+  <div id="msg"></div>
+  <div id="counts"></div>
+
+<footer class="foot">
+    <div class="foot-made">Made with <span class="heart" aria-label="love">♥</span> by <a href="https://tools.gauraverse.com/" target="_blank" rel="noopener" title="tools.gauraverse.com — Quiet utilities for loud problems">Gaurav</a></div>
+    <div class="foot-bar">
+      <span class="foot-count" title="Reviews captured on this computer"><span class="bolt">⚡</span><b data-sig-count>0</b> Total reviews</span>
+      <span data-sig-ver>V2.2.0 • Local &amp; Private</span>
+    </div>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
